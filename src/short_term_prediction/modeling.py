@@ -58,14 +58,24 @@ class ChronologicalSplit:
 class FittedPredictor:
     """Thin wrapper that normalizes scoring and feature-importance access."""
 
-    def __init__(self, model_type: str, task: str, model, imputer: SimpleImputer | None = None) -> None:
+    def __init__(
+        self,
+        model_type: str,
+        task: str,
+        model,
+        imputer: SimpleImputer | None = None,
+        fitted_feature_columns: list[str] | None = None,
+    ) -> None:
         self.model_type = model_type
         self.task = task
         self.model = model
         self.imputer = imputer
+        self.fitted_feature_columns = fitted_feature_columns
 
     def predict(self, features: pd.DataFrame) -> np.ndarray:
         """Return predictions or positive-class probabilities."""
+        if self.fitted_feature_columns is not None:
+            features = features.loc[:, self.fitted_feature_columns]
         if self.model_type == "lightgbm":
             transformed = self.imputer.transform(features)
             if self.task == "binary_classifier":
@@ -237,7 +247,7 @@ def _fit_lightgbm(
     """
     if lgb is None:
         raise ImportError("lightgbm is required when config.model_type='lightgbm'.")
-    imputer = SimpleImputer(strategy="median")
+    imputer = SimpleImputer(strategy="median", keep_empty_features=True)
     X_train_arr = imputer.fit_transform(X_train)
     X_valid_arr = imputer.transform(X_valid)
 
@@ -255,7 +265,13 @@ def _fit_lightgbm(
             lgb.log_evaluation(0),
         ],
     )
-    return FittedPredictor(model_type="lightgbm", task=task, model=model, imputer=imputer)
+    return FittedPredictor(
+        model_type="lightgbm",
+        task=task,
+        model=model,
+        imputer=imputer,
+        fitted_feature_columns=list(X_train.columns),
+    )
 
 
 def _fit_linear_baseline(
@@ -268,7 +284,7 @@ def _fit_linear_baseline(
     if task == "binary_classifier":
         pipeline = Pipeline(
             steps=[
-                ("imputer", SimpleImputer(strategy="median")),
+                ("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
                 ("scaler", StandardScaler()),
                 ("logistic", LogisticRegression(max_iter=1000, random_state=config.random_state)),
             ]
@@ -276,13 +292,18 @@ def _fit_linear_baseline(
     else:
         pipeline = Pipeline(
             steps=[
-                ("imputer", SimpleImputer(strategy="median")),
+                ("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
                 ("scaler", StandardScaler()),
                 ("ridge", Ridge(alpha=config.ridge_alpha)),
             ]
         )
     pipeline.fit(X_train, y_train.to_numpy(dtype=float if task == "regression" else int))
-    return FittedPredictor(model_type="ridge", task=task, model=pipeline)
+    return FittedPredictor(
+        model_type="ridge",
+        task=task,
+        model=pipeline,
+        fitted_feature_columns=list(X_train.columns),
+    )
 
 
 def fit_predictor(

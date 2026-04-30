@@ -203,6 +203,7 @@ def build_config_from_args(args: Any) -> FrameworkConfig:
     if getattr(args, "sell_threshold_bps", None) is not None:
         config.sell_signal_threshold_bps = float(args.sell_threshold_bps)
     if getattr(args, "fold_validation", None) is not None:
-        config.fold_validation = str(args.fold_validation)
+        fold_validation = str(args.fold_validation).strip().lower()
+        config.fold_validation = None if fold_validation == "none" else fold_validation
     config.__post_init__()
     return config

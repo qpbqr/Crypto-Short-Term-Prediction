@@ -163,7 +163,7 @@ full rebuild can take a long time on the complete tick-by-tick dataset.
 For a smaller functional check:
 
 ```bash
-python scripts/run_experiment.py --max-events 50000 --model-type ridge --run-version smoke
+python scripts/run_experiment.py --max-events 50000 --model-type ridge --fold-validation none --prediction-horizon-seconds 10 --run-version smoke
 ```
 
 This runs the same pipeline on a capped subset of events with the linear

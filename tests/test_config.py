@@ -21,6 +21,25 @@ def test_invalid_fold_validation_fails():
         FrameworkConfig(fold_validation="3")
 
 
+def test_build_config_from_cli_args_accepts_no_fold_validation():
+    args = Namespace(
+        data_path=None,
+        output_dir=None,
+        run_version=None,
+        max_events=None,
+        model_type=None,
+        prediction_horizon_seconds=None,
+        snapshot_interval_ms=None,
+        buy_threshold_bps=None,
+        sell_threshold_bps=None,
+        fold_validation="none",
+    )
+
+    config = build_config_from_args(args)
+
+    assert config.fold_validation is None
+
+
 def test_build_config_from_cli_args_applies_overrides(tmp_path):
     args = Namespace(
         data_path=tmp_path / "events.parquet",

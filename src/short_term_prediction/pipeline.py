@@ -143,8 +143,8 @@ def parse_args() -> argparse.Namespace:
         "--fold-validation",
         type=str,
         default=None,
-        choices=["2", "4"],
-        help="Optional expanding-window time-series fold validation count.",
+        choices=["none", "2", "4"],
+        help="Optional expanding-window time-series fold validation count. Use 'none' for one chronological split.",
     )
     return parser.parse_args()
 
