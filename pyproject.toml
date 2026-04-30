@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "short-term-prediction"
+version = "0.1.0"
+description = "Event-driven BTC short-horizon prediction and backtesting framework."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "scikit-learn",
+    "lightgbm",
+    "matplotlib",
+    "tqdm",
+    "optuna",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+]
+
+[project.scripts]
+run-btc-experiment = "short_term_prediction.pipeline:main"
+run-btc-optuna-search = "short_term_prediction.optuna_search:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+filterwarnings = [
+    "ignore:DataFrame is highly fragmented:pandas.errors.PerformanceWarning",
+]
+
+[tool.coverage.run]
+omit = [
+    "src/short_term_prediction/pipeline.py",
+    "src/short_term_prediction/optuna_search.py",
+]
