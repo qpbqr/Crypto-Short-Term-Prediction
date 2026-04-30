@@ -246,17 +246,3 @@ results to the active run output directory.
   from the feature dataframe.
 
 More detail is available in `docs/methodology.md`.
-
-## GitHub Submission Notes
-
-The final GitHub repository should include source code, tests, scripts,
-documentation, `pyproject.toml`, and `.gitignore`.
-
-The following files and directories should not be committed:
-
-- `data/raw/*.parquet`
-- `output/`
-- `.coverage`
-- `.pytest_cache/`
-- `__pycache__/`
-- `*.egg-info/`
