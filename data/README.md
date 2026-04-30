@@ -1,7 +1,7 @@
 # Data
 
-This directory stores local data files used by the project. Large market data
-files are not committed to GitHub.
+This directory documents the local data layout used by the package. Large raw
+market data files are kept outside version control.
 
 ## Dataset Source
 
@@ -51,25 +51,24 @@ Expected side values include:
 
 The loader normalizes labels to uppercase and strips whitespace.
 
-## Ignored Files
+## Local Files
 
-The project `.gitignore` excludes:
+The project `.gitignore` excludes raw parquet files:
 
 ```text
 data/raw/*.parquet
 ```
 
-This keeps the GitHub repository lightweight while still allowing reviewers to
-download the real dataset and reproduce the results locally.
+Download the dataset before running the full experiment. The tests use
+synthetic fixtures and do not require the full parquet file.
 
 ## Feature Cache
 
-The production feature cache is not stored under `data/`. It is written to:
+The feature cache is not stored under `data/`. It is written to:
 
 ```text
 output/_cache/
 ```
 
-If an old directory such as `output/cache_smoke/` exists, it should be treated
-only as a previous smoke-test artifact. It is not the production cache and
-should not be renamed to `output/_cache/`.
+The cache is regenerated automatically when the input data or feature-related
+configuration changes.

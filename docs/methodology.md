@@ -1,9 +1,10 @@
 # Methodology
 
-This project is an event-driven framework for short-horizon BTC mid-price
-prediction using Gemini exchange tick-by-tick market data. The methodology is
-designed to make the computational pipeline reproducible, testable, and
-resistant to look-ahead bias.
+This project predicts short-horizon BTC mid-price movement from Gemini exchange
+tick-by-tick data. The implementation follows an event-driven research design:
+market events are replayed in order, features are computed from historical
+state only, prediction targets are added after feature construction, and the
+backtest consumes raw tape events rather than assuming fills from snapshots.
 
 ## Data Source and Schema
 
@@ -232,18 +233,10 @@ The production feature cache is:
 output/_cache/
 ```
 
-## Evaluation Emphasis
+## Reproducibility
 
-For this project, the important contribution is not that the model achieves a
-large predictive edge. Short-horizon financial prediction is noisy, and modest
-directional performance is acceptable.
-
-The project is evaluated primarily on:
-
-- reproducibility,
-- clean package structure,
-- unit-test coverage,
-- correct time alignment,
-- leakage prevention,
-- backtest accounting,
-- clear documentation.
+The package centralizes runtime assumptions in `FrameworkConfig`, writes the
+active configuration to each run directory, and hashes feature-cache validity
+against the data file and feature-related settings. Tests cover the main
+pipeline components with small deterministic fixtures so core behavior can be
+checked without the full market data file.

@@ -1,96 +1,100 @@
 # Crypto Short-Term Prediction
 
-Event-driven short-term BTC mid-price prediction and backtesting framework built
-from Gemini exchange tick-by-tick market data.
-
-The project reconstructs a local limit order book from raw event data, builds
+Crypto Short-Term Prediction is a Python research package for short-horizon
+BTC mid-price prediction from Gemini exchange tick-by-tick data. It rebuilds a
+local limit order book from raw market events, creates event-time
 microstructure features, trains asymmetric long/short prediction models, and
-evaluates the resulting signals in a live-style event-driven backtest.
+evaluates the signals with an event-driven backtest.
 
-Final repository:
+## What The Project Does
 
-```text
-https://github.com/qpbqr/Crypto-Short-Term-Prediction
-```
+The pipeline is organized around a live-style market-data workflow:
 
-## Project Overview
+1. Load Gemini BTC event data from parquet.
+2. Validate event ordering and normalize action/side labels.
+3. Reconstruct the visible limit order book event by event.
+4. Emit timestamped feature snapshots from information available at that time.
+5. Add forward asymmetric long and short targets.
+6. Train prediction models on chronological train/validation/test splits.
+7. Calibrate trading thresholds on validation data.
+8. Replay the raw event tape to backtest frozen test-split signals.
 
-The pipeline has four main stages:
+The default experiment uses:
 
-1. Load and normalize Gemini tick-by-tick event data.
-2. Reconstruct the local limit order book and emit event-time feature snapshots.
-3. Train long and short models on asymmetric forward targets.
-4. Replay the raw event tape to simulate passive entry and aggressive exit.
-
-The default configuration uses a 120-second prediction horizon and a hurdle
-classification objective:
-
-- the long model predicts whether the long-side raw edge clears a modeling hurdle,
-- the short model predicts whether the short-side raw edge clears the same hurdle,
-- validation data calibrates execution thresholds,
-- the final backtest consumes only frozen test-split signals.
-
-This is a computational research project. The main grading focus is
-reproducibility, code quality, unit testing, documentation, and leakage-free
-pipeline design rather than maximizing predictive accuracy.
+- BTC tick-by-tick Gemini exchange data.
+- 120-second prediction horizon.
+- 1-second feature snapshot cadence.
+- LightGBM hurdle classifiers for long and short signals.
+- Chronological fold validation.
+- Passive bid entry and aggressive ask exit in the backtest.
 
 ## Repository Layout
 
 ```text
 .
-├── README.md
-├── pyproject.toml
-├── src/
-│   └── short_term_prediction/
-│       ├── config.py
-│       ├── data.py
-│       ├── features.py
-│       ├── lob.py
-│       ├── modeling.py
-│       ├── backtester.py
-│       ├── metrics.py
-│       ├── plots.py
-│       ├── pipeline.py
-│       ├── optuna_search.py
-│       └── utils.py
-├── scripts/
-│   ├── run_experiment.py
-│   └── run_optuna_search.py
-├── tests/
-├── docs/
-│   └── methodology.md
-└── data/
-    └── README.md
+|-- README.md
+|-- pyproject.toml
+|-- data/
+|   `-- README.md
+|-- docs/
+|   `-- methodology.md
+|-- scripts/
+|   |-- run_experiment.py
+|   `-- run_optuna_search.py
+|-- src/
+|   `-- short_term_prediction/
+|       |-- __init__.py
+|       |-- backtester.py
+|       |-- config.py
+|       |-- data.py
+|       |-- features.py
+|       |-- lob.py
+|       |-- metrics.py
+|       |-- modeling.py
+|       |-- optuna_search.py
+|       |-- pipeline.py
+|       |-- plots.py
+|       `-- utils.py
+`-- tests/
+    |-- test_backtester.py
+    |-- test_cli.py
+    |-- test_config.py
+    |-- test_data.py
+    |-- test_features.py
+    |-- test_lob.py
+    |-- test_metrics.py
+    |-- test_modeling.py
+    |-- test_plots.py
+    |-- test_splits.py
+    `-- test_utils.py
 ```
 
-Important modules:
+Core modules:
 
-- `data.py`: parquet loading, label normalization, ordering checks, and streaming batches.
-- `lob.py`: local in-memory limit order book.
-- `features.py`: event-time snapshots, feature engineering, and forward target creation.
-- `modeling.py`: chronological splits, model training, threshold calibration, diagnostics.
-- `backtester.py`: event-driven passive-entry / aggressive-exit simulator.
+- `data.py`: parquet loading, validation, label normalization, and streaming batches.
+- `lob.py`: visible limit order book reconstruction.
+- `features.py`: event-time feature snapshots and forward targets.
+- `modeling.py`: time-series splits, model fitting, calibration, and diagnostics.
+- `backtester.py`: event-driven passive-entry and aggressive-exit simulation.
 - `pipeline.py`: end-to-end experiment orchestration.
 
-## Dataset
+## Data
 
-The dataset is Gemini exchange API tick-by-tick BTC market data stored as a
-parquet file.
+The dataset is Gemini exchange API tick-by-tick BTC market data.
 
-Download link:
+Download the parquet file from:
 
 ```text
 https://drive.google.com/file/d/1pPWzafYAhOnT65SFO2Zf8y3v04dp7biX/view?usp=drive_link
 ```
 
-After downloading, place the file here:
+Place the downloaded file at:
 
 ```text
 data/raw/0313to0322 bitcoin.parquet
 ```
 
-Large parquet files are intentionally not committed to GitHub. The repository
-expects the local data file to contain these columns:
+The expected columns are:
 
 - `ts`
 - `seq`
@@ -100,21 +104,22 @@ expects the local data file to contain these columns:
 - `amount`
 - `remaining`
 
-See `data/README.md` for more details.
+Large raw data files are not stored in Git. See `data/README.md` for the data
+schema and local file layout.
 
 ## Installation
 
-Use Python 3.10 or newer. The project was verified with Python 3.12.
+Use Python 3.10 or newer.
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-This installs the package in editable mode and includes the testing tools.
+This installs the package in editable mode with the test dependencies.
 
-## Run Tests
+## Running Tests
 
-Run the full test suite:
+Run the unit tests:
 
 ```bash
 python -m pytest
@@ -126,73 +131,57 @@ Run tests with coverage:
 python -m pytest --cov=src --cov-report=term-missing
 ```
 
-Current verification status:
-
-```text
-28 passed
-87% coverage
-```
-
-The tests use small synthetic fixtures and do not require the full Gemini
+The tests use synthetic data fixtures, so they do not require the full Gemini
 parquet file.
 
-## Reproduce the Main Results
+## Running The Main Experiment
 
-First download the dataset and place it at:
-
-```text
-data/raw/0313to0322 bitcoin.parquet
-```
-
-Then run:
+After placing the data file under `data/raw/`, run:
 
 ```bash
 python scripts/run_experiment.py
 ```
 
-The full run can take a long time because it reconstructs features from a large
-tick-by-tick event file. The run writes versioned outputs to:
+The default run writes artifacts to:
 
 ```text
 output/03130322_v1/
 ```
 
-The reusable production feature cache is:
+The feature cache is shared across run versions and is written to:
 
 ```text
 output/_cache/
 ```
 
-If `output/_cache/feature_matrix.parquet` and
-`output/_cache/feature_metadata.json` do not exist or do not match the current
-configuration, the feature matrix is rebuilt automatically.
+If the cache does not exist or its metadata does not match the current
+configuration and data file, the feature matrix is rebuilt automatically. A
+full rebuild can take a long time on the complete tick-by-tick dataset.
 
-## Smoke Run
+## Fast Smoke Run
 
-For a faster functional check, use a small event cap and the ridge baseline:
+For a smaller functional check:
 
 ```bash
 python scripts/run_experiment.py --max-events 50000 --model-type ridge --run-version smoke
 ```
 
-This writes outputs to:
+This runs the same pipeline on a capped subset of events with the linear
+baseline model and writes results to:
 
 ```text
 output/smoke/
 ```
 
-The smoke run is useful for checking installation and file-writing behavior. It
-is not the main reported experiment.
+## Output Artifacts
 
-## Output Files
-
-Each full run writes run-specific artifacts under:
+Each run writes a versioned output directory:
 
 ```text
 output/<run_version>/
 ```
 
-Typical files include:
+Typical files:
 
 - `config.json`
 - `data_summary.json`
@@ -213,36 +202,34 @@ Typical files include:
 - `execution_scatter.png`
 - `inventory_timeseries.png`
 
-Large generated outputs are ignored by Git. They can be regenerated by running
-the experiment after placing the dataset at the required local path.
+Generated outputs are ignored by Git and can be regenerated from the input data.
 
 ## Optuna Search
 
-Parameter search is available through:
+Run the parameter search with:
 
 ```bash
 python scripts/run_optuna_search.py --trials 50
 ```
 
-For a shorter check:
+For a shorter search:
 
 ```bash
 python scripts/run_optuna_search.py --trials 5 --max-events 50000
 ```
 
-The search reuses the feature cache when compatible and writes ranked trial
-results to the active run output directory.
+The search uses the same feature cache when compatible and writes trial results
+to the active run output directory.
 
-## Reproducibility Notes
+## Methodology
 
-- Event ordering is deterministic and checked during loading.
-- Feature snapshots are built only from information available at or before the
-  snapshot timestamp.
-- Forward labels are added only after feature construction.
-- Train, validation, and test splits are chronological with purge gaps.
-- Validation is used for threshold calibration; test performance is reported
-  only on frozen test-split signals.
-- The event-driven backtest replays raw tape events rather than assuming fills
-  from the feature dataframe.
+See `docs/methodology.md` for details on:
 
-More detail is available in `docs/methodology.md`.
+- event ordering,
+- limit order book reconstruction,
+- feature engineering,
+- asymmetric label construction,
+- chronological splitting and purge gaps,
+- leakage prevention,
+- model training and threshold calibration,
+- event-driven backtest accounting.
